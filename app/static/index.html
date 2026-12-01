@@ -386,23 +386,27 @@
       document.getElementById("kpi-bays").textContent = `${Number(k.bay_occupancy_pct ?? 0).toFixed(1)}% (${k.occupied_bays ?? 0}/${k.total_bays ?? 16})`;
     }
 
-    async function loadHealthAndKpis() {
-      try {
-        const [hRes, kRes] = await Promise.all([fetch("/api/health"), fetch("/api/kpis")]);
-        const h = await hRes.json();
-        const k = await kRes.json();
-        renderKpis(k);
-        const pill = document.getElementById("health-status");
-        if (h.status === "ok") {
-          pill.textContent = "System Online · ML + PostgreSQL Ready";
-          pill.style.borderColor = "var(--ok)";
-        } else {
-          pill.textContent = `Degraded · ML:${h.model_ready ? "OK" : "ERR"} DB:${h.database_ready ? "OK" : "ERR"}`;
-          pill.style.borderColor = "var(--warn)";
-        }
-      } catch (err) {
-        document.getElementById("health-status").textContent = "API Connection Error";
+   async function loadHealthAndKpis() {
+  try {
+    const [hRes, kRes] = await Promise.all([fetch("/api/health"), fetch("/api/kpis")]);
+    const h = await hRes.json();
+    const k = await kRes.json();
+    renderKpis(k);
+    const pill = document.getElementById("health-status");
+    if (pill) {
+      if (h.status === "ok") {
+        pill.textContent = "System Online · ML + PostgreSQL Ready";
+        pill.style.borderColor = "var(--ok)";
+      } else {
+        pill.textContent = `Degraded · ML:${h.model_ready ? "OK" : "ERR"} DB:${h.database_ready ? "OK" : "ERR"}`;
+        pill.style.borderColor = "var(--warn)";
       }
+    }
+  } catch (err) {
+    const pill = document.getElementById("health-status");
+    if (pill) pill.textContent = "API Connection Error";
+  }
+     
     }
 
     async function loadQueue() {
@@ -452,28 +456,49 @@
       }
     }
 
-    async function loadBays() {
-      const res = await fetch("/api/bays");
-      const data = await res.json();
-      document.getElementById("bays-summary").textContent =
-        `${data.occupied_bays} Occupied · ${data.available_bays} Available (Total: ${data.total_bays})`;
-      const grid = document.getElementById("bays-grid");
-      grid.innerHTML = (data.bays || []).map((b) => `
-        <div class="bay-card ${b.status === "OCCUPIED" ? "occupied" : "available"}">
+   async function loadBays() {
+  const summaryEl = document.getElementById("bays-summary");
+  const grid = document.getElementById("bays-grid");
+  try {
+    const res = await fetch("/api/bays");
+    const data = await res.json();
+    const bays = Array.isArray(data) ? data : (data.bays || data.items || []);
+    const total = data.total_bays ?? bays.length ?? 16;
+    const occupied = data.occupied_bays ?? bays.filter((b) => (b.status || "").toUpperCase() === "OCCUPIED").length;
+    const available = data.available_bays ?? Math.max(total - occupied, 0);
+
+    if (summaryEl) {
+      summaryEl.textContent = `${occupied} Occupied · ${available} Available (Total: ${total})`;
+    }
+    if (!bays.length) {
+      grid.innerHTML = '<div style="color:var(--muted);">No ER bay records returned.</div>';
+      return;
+    }
+    grid.innerHTML = bays.map((b) => {
+      const isOccupied = (b.status || "").toUpperCase() === "OCCUPIED" || Boolean(b.patient);
+      const bayLabel = b.bay_number || b.bay_code || b.name || `BAY-${b.id}`;
+      const patient = b.patient || null;
+      return `
+        <div class="bay-card ${isOccupied ? "occupied" : "available"}">
           <div style="display:flex; justify-content:space-between; font-weight:700;">
-            <span>${b.bay_number}</span>
-            <span>${b.status}</span>
+            <span>${bayLabel}</span>
+            <span>${isOccupied ? "OCCUPIED" : "AVAILABLE"}</span>
           </div>
-          ${b.patient
+          ${patient
             ? `<div style="margin-top:8px; font-size:0.85rem;">
-                 <div><strong>${b.patient.patient_code}</strong> (T${b.patient.triage_level})</div>
-                 <div style="color:var(--muted);">${b.patient.chief_complaint}</div>
+                 <div><strong>${patient.patient_code || ""}</strong> ${patient.triage_level ? `(T${patient.triage_level})` : ""}</div>
+                 <div style="color:var(--muted);">${patient.chief_complaint || ""}</div>
                </div>`
             : `<div style="margin-top:8px; font-size:0.85rem; color:var(--muted);">Ready for assignment</div>`
           }
         </div>
-      `).join("");
-    }
+      `;
+    }).join("");
+  } catch (err) {
+    if (summaryEl) summaryEl.textContent = "Unable to load ER bay details.";
+    if (grid) grid.innerHTML = `<div class="error-msg">${err.message}</div>`;
+  }
+}
 
     async function loadAnalytics() {
       const res = await fetch("/api/analytics");

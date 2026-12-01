@@ -1,0 +1,556 @@
+mkdir app\static -Force
+@"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPulse — ED Queue & Wait-Time Predictor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    .status-pill {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tab-btn.active {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    button.primary {
+      margin-top: 16px;
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button.primary:hover { background: var(--accent); color: #0f172a; }
+    button.small {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      margin-right: 4px;
+    }
+    button.small:hover { border-color: var(--accent); }
+    .prediction-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--accent);
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .b-waiting { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .b-treatment { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .b-discharged { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .bays-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .bay-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel-2);
+    }
+    .bay-card.occupied { border-color: var(--danger); }
+    .bay-card.available { border-color: var(--ok); }
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .error-msg { color: #f87171; font-size: 0.9rem; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MediPulse ED Command Center</h1>
+      <p>Triage Intake, Doctor Wait-Time Prediction, Queue &amp; ER Bay Monitoring</p>
+    </div>
+    <div id="health-status" class="status-pill">Checking system status...</div>
+  </header>
+
+  <div class="container">
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Intake</div><div class="kpi-value" id="kpi-total">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Waiting</div><div class="kpi-value" id="kpi-waiting">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">In Treatment</div><div class="kpi-value" id="kpi-treatment">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg Doctor Wait</div><div class="kpi-value" id="kpi-wait">0.0m</div></div>
+      <div class="kpi-card"><div class="kpi-label">Bay Occupancy</div><div class="kpi-value" id="kpi-bays">0%</div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="intake">1. Triage &amp; Prediction</button>
+      <button class="tab-btn" data-tab="queue">2. Live Queue</button>
+      <button class="tab-btn" data-tab="bays">3. ER Bays</button>
+      <button class="tab-btn" data-tab="analytics">4. Analytics</button>
+    </div>
+
+    <!-- Tab 1: Triage & Prediction -->
+    <section id="tab-intake" class="tab-panel active">
+      <div class="card">
+        <h2>Patient Triage Intake &amp; Wait-Time Prediction</h2>
+        <form id="intake-form">
+          <div class="form-grid">
+            <div>
+              <label for="patient_code">Patient Code (optional)</label>
+              <input id="patient_code" name="patient_code" placeholder="Auto-generated if blank" />
+            </div>
+            <div>
+              <label for="triage_level">Triage Level (1 = Critical, 5 = Non-urgent)</label>
+              <select id="triage_level" name="triage_level" required>
+                <option value="1">1 - Resuscitation / Critical</option>
+                <option value="2">2 - Emergent</option>
+                <option value="3" selected>3 - Urgent</option>
+                <option value="4">4 - Less Urgent</option>
+                <option value="5">5 - Non-Urgent</option>
+              </select>
+            </div>
+            <div>
+              <label for="patient_age">Patient Age</label>
+              <input id="patient_age" name="patient_age" type="number" min="0" max="120" value="42" required />
+            </div>
+            <div>
+              <label for="patient_gender">Patient Gender</label>
+              <select id="patient_gender" name="patient_gender" required>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label for="insurance_type">Insurance Type</label>
+              <select id="insurance_type" name="insurance_type" required>
+                <option value="Private">Private</option>
+                <option value="Medicare">Medicare</option>
+                <option value="Medicaid">Medicaid</option>
+                <option value="Self-Pay">Self-Pay</option>
+              </select>
+            </div>
+            <div>
+              <label for="chief_complaint">Chief Complaint</label>
+              <input id="chief_complaint" name="chief_complaint" value="Chest Pain" required />
+            </div>
+            <div>
+              <label for="department">Department</label>
+              <select id="department" name="department" required>
+                <option value="Emergency Medicine">Emergency Medicine</option>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Trauma">Trauma</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Orthopedics">Orthopedics</option>
+              </select>
+            </div>
+            <div>
+              <label for="wait_time_triage_min">Triage Wait So Far (min)</label>
+              <input id="wait_time_triage_min" name="wait_time_triage_min" type="number" step="0.5" min="0" max="600" value="10" required />
+            </div>
+          </div>
+          <button type="submit" class="primary">Predict Doctor Wait &amp; Add to Queue</button>
+          <div id="intake-error" class="error-msg"></div>
+        </form>
+        <div id="prediction-banner" class="prediction-banner"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Live Queue -->
+    <section id="tab-queue" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h2 style="margin:0;">Active Patient Queue</h2>
+          <div>
+            <label for="queue-filter" style="display:inline; margin-right:6px;">Filter:</label>
+            <select id="queue-filter" style="width:auto; display:inline-block;">
+              <option value="">Active (Waiting + In Treatment)</option>
+              <option value="WAITING">Waiting Only</option>
+              <option value="IN_TREATMENT">In Treatment Only</option>
+              <option value="DISCHARGED">Discharged</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Triage</th>
+                <th>Age / Gender</th>
+                <th>Complaint</th>
+                <th>Department</th>
+                <th>Pred. Wait</th>
+                <th>Status</th>
+                <th>Bay</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="queue-tbody">
+              <tr><td colspan="9">Loading queue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: ER Bays -->
+    <section id="tab-bays" class="tab-panel">
+      <div class="card">
+        <h2>Emergency Room Bay Status</h2>
+        <p id="bays-summary" style="color:var(--muted); margin-top:-8px;"></p>
+        <div id="bays-grid" class="bays-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Analytics -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="analytics-grid">
+        <div class="card">
+          <h3>Avg Predicted Wait by Department</h3>
+          <table>
+            <thead><tr><th>Department</th><th>Patients</th><th>Avg Wait (min)</th></tr></thead>
+            <tbody id="analytics-dept"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Avg Predicted Wait by Triage Level</h3>
+          <table>
+            <thead><tr><th>Triage Level</th><th>Patients</th><th>Avg Wait (min)</th></tr></thead>
+            <tbody id="analytics-triage"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Avg Predicted Wait by Arrival Hour</h3>
+          <table>
+            <thead><tr><th>Hour (0-23)</th><th>Patients</th><th>Avg Wait (min)</th></tr></thead>
+            <tbody id="analytics-hour"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+        refreshAll();
+      });
+    });
+
+    function renderKpis(k) {
+      if (!k) return;
+      document.getElementById("kpi-total").textContent = k.total_intake ?? 0;
+      document.getElementById("kpi-waiting").textContent = k.waiting_count ?? 0;
+      document.getElementById("kpi-treatment").textContent = k.in_treatment_count ?? 0;
+      document.getElementById("kpi-wait").textContent = `${Number(k.avg_doctor_wait_min ?? 0).toFixed(1)}m`;
+      document.getElementById("kpi-bays").textContent = `${Number(k.bay_occupancy_pct ?? 0).toFixed(1)}% (${k.occupied_bays ?? 0}/${k.total_bays ?? 16})`;
+    }
+
+    async function loadHealthAndKpis() {
+      try {
+        const [hRes, kRes] = await Promise.all([fetch("/api/health"), fetch("/api/kpis")]);
+        const h = await hRes.json();
+        const k = await kRes.json();
+        renderKpis(k);
+        const pill = document.getElementById("health-status");
+        if (h.status === "ok") {
+          pill.textContent = "System Online · ML + PostgreSQL Ready";
+          pill.style.borderColor = "var(--ok)";
+        } else {
+          pill.textContent = `Degraded · ML:${h.model_ready ? "OK" : "ERR"} DB:${h.database_ready ? "OK" : "ERR"}`;
+          pill.style.borderColor = "var(--warn)";
+        }
+      } catch (err) {
+        document.getElementById("health-status").textContent = "API Connection Error";
+      }
+    }
+
+    async function loadQueue() {
+      const status = document.getElementById("queue-filter").value;
+      const url = status ? `/api/queue?status=${encodeURIComponent(status)}` : "/api/queue";
+      const res = await fetch(url);
+      const data = await res.json();
+      const tbody = document.getElementById("queue-tbody");
+      const items = data.items || [];
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="9">No patients match this filter.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map((p) => {
+        const badgeClass =
+          p.queue_status === "WAITING" ? "b-waiting" :
+          p.queue_status === "IN_TREATMENT" ? "b-treatment" : "b-discharged";
+        return `
+          <tr>
+            <td><strong>${p.patient_code}</strong></td>
+            <td>T${p.triage_level}</td>
+            <td>${p.patient_age} / ${p.patient_gender}</td>
+            <td>${p.chief_complaint}</td>
+            <td>${p.department}</td>
+            <td><strong>${Number(p.predicted_wait_min).toFixed(1)} min</strong></td>
+            <td><span class="badge ${badgeClass}">${p.queue_status}</span></td>
+            <td>${p.bay_number || "-"}</td>
+            <td>
+              ${p.queue_status === "WAITING" ? `<button class="small" onclick="setStatus(${p.id}, 'IN_TREATMENT')">Start Treatment</button>` : ""}
+              ${p.queue_status !== "DISCHARGED" ? `<button class="small" onclick="setStatus(${p.id}, 'DISCHARGED')">Discharge</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function setStatus(patientId, newStatus) {
+      const res = await fetch(`/api/queue/${patientId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ queue_status: newStatus }),
+      });
+      if (res.ok) {
+        const out = await res.json();
+        renderKpis(out.kpis);
+        await Promise.all([loadQueue(), loadBays(), loadAnalytics()]);
+      }
+    }
+
+    async function loadBays() {
+      const res = await fetch("/api/bays");
+      const data = await res.json();
+      document.getElementById("bays-summary").textContent =
+        `${data.occupied_bays} Occupied · ${data.available_bays} Available (Total: ${data.total_bays})`;
+      const grid = document.getElementById("bays-grid");
+      grid.innerHTML = (data.bays || []).map((b) => `
+        <div class="bay-card ${b.status === "OCCUPIED" ? "occupied" : "available"}">
+          <div style="display:flex; justify-content:space-between; font-weight:700;">
+            <span>${b.bay_number}</span>
+            <span>${b.status}</span>
+          </div>
+          ${b.patient
+            ? `<div style="margin-top:8px; font-size:0.85rem;">
+                 <div><strong>${b.patient.patient_code}</strong> (T${b.patient.triage_level})</div>
+                 <div style="color:var(--muted);">${b.patient.chief_complaint}</div>
+               </div>`
+            : `<div style="margin-top:8px; font-size:0.85rem; color:var(--muted);">Ready for assignment</div>`
+          }
+        </div>
+      `).join("");
+    }
+
+    async function loadAnalytics() {
+      const res = await fetch("/api/analytics");
+      const data = await res.json();
+      document.getElementById("analytics-dept").innerHTML = (data.by_department || []).map((r) =>
+        `<tr><td>${r.department}</td><td>${r.patient_count}</td><td>${r.avg_predicted_wait_min} min</td></tr>`
+      ).join("") || '<tr><td colspan="3">No data yet</td></tr>';
+
+      document.getElementById("analytics-triage").innerHTML = (data.by_triage || []).map((r) =>
+        `<tr><td>Triage ${r.triage_level}</td><td>${r.patient_count}</td><td>${r.avg_predicted_wait_min} min</td></tr>`
+      ).join("") || '<tr><td colspan="3">No data yet</td></tr>';
+
+      document.getElementById("analytics-hour").innerHTML = (data.by_hour || []).map((r) =>
+        `<tr><td>${String(r.arrival_hour).padStart(2, "0")}:00</td><td>${r.patient_count}</td><td>${r.avg_predicted_wait_min} min</td></tr>`
+      ).join("") || '<tr><td colspan="3">No data yet</td></tr>';
+    }
+
+    document.getElementById("intake-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("intake-error");
+      const banner = document.getElementById("prediction-banner");
+      errEl.textContent = "";
+      banner.style.display = "none";
+
+      const fd = new FormData(e.target);
+      const body = {
+        patient_code: fd.get("patient_code") || null,
+        triage_level: Number(fd.get("triage_level")),
+        patient_age: Number(fd.get("patient_age")),
+        patient_gender: fd.get("patient_gender"),
+        insurance_type: fd.get("insurance_type"),
+        chief_complaint: fd.get("chief_complaint"),
+        department: fd.get("department"),
+        wait_time_triage_min: Number(fd.get("wait_time_triage_min")),
+      };
+
+      const res = await fetch("/api/patients/predict-and-enqueue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        errEl.textContent = out.detail || "Failed to submit patient.";
+        return;
+      }
+
+      renderKpis(out.kpis);
+      banner.style.display = "block";
+      banner.innerHTML = `
+        <strong>Patient ${out.patient.patient_code} added to queue</strong> —
+        Predicted doctor wait: <strong>${Number(out.predicted_wait_min).toFixed(1)} minutes</strong>
+      `;
+      e.target.patient_code.value = "";
+      await Promise.all([loadQueue(), loadAnalytics()]);
+    });
+
+    document.getElementById("queue-filter").addEventListener("change", loadQueue);
+
+    async function refreshAll() {
+      await loadHealthAndKpis();
+      await Promise.all([loadQueue(), loadBays(), loadAnalytics()]);
+    }
+
+    refreshAll();
+    setInterval(loadHealthAndKpis, 15000);
+  </script>
+</body>
+</html>
+"@ | Set-Content -Path app\static\index.html -Encoding UTF8

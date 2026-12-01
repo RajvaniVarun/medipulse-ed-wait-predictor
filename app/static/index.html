@@ -196,15 +196,177 @@
       gap: 16px;
     }
     .error-msg { color: #f87171; font-size: 0.9rem; margin-top: 10px; }
+    .auth-overlay {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .auth-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .auth-switch button {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-switch button.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .auth-field {
+      margin-bottom: 14px;
+    }
+    .auth-field label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .auth-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      box-sizing: border-box;
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .role-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+    .mini-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .tab-toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #1f2937;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>MediPulse ED Command Center</h1>
-      <p>Triage Intake, Doctor Wait-Time Prediction, Queue &amp; ER Bay Monitoring</p>
+  <div id="login-screen" class="auth-overlay">
+    <div class="auth-card">
+      <h2 style="margin:0 0 6px 0;">MediPulse ED Portal</h2>
+      <p style="margin:0; color:#94a3b8; font-size:0.9rem;">Sign in as a Patient or ED Manager</p>
+
+      <div class="auth-switch">
+        <button type="button" id="mode-patient-btn" class="active" onclick="setLoginMode('patient')">Patient Login</button>
+        <button type="button" id="mode-manager-btn" onclick="setLoginMode('manager')">Manager Login</button>
+      </div>
+
+      <form id="patient-login-form" onsubmit="handlePatientLogin(event)">
+        <div class="auth-field">
+          <label for="login-patient-name">Patient Full Name</label>
+          <input id="login-patient-name" type="text" placeholder="e.g., Aarav Sharma" required />
+        </div>
+        <div class="auth-field">
+          <label for="login-patient-id">Patient ID (Password)</label>
+          <input id="login-patient-id" type="password" placeholder="e.g., PT-101" required />
+        </div>
+        <button type="submit" class="auth-btn">Enter Patient Portal</button>
+      </form>
+
+      <form id="manager-login-form" style="display:none;" onsubmit="handleManagerLogin(event)">
+        <div class="auth-field">
+          <label for="login-master-id">Master ID</label>
+          <input id="login-master-id" type="text" placeholder="Enter Master ID" required />
+        </div>
+        <div class="auth-field">
+          <label for="login-master-pass">Master Password</label>
+          <input id="login-master-pass" type="password" placeholder="Enter Master Password" required />
+        </div>
+        <button type="submit" class="auth-btn">Unlock Manager Command Center</button>
+      </form>
+
+      <div id="auth-error" style="color:#f87171; font-size:0.85rem; margin-top:12px;"></div>
     </div>
-  </header>
+  </div>
+
+  <div id="app-shell" style="display:none;">
+    <header style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>MediPulse ED Command Center</h1>
+        <p>Triage Intake, Doctor Wait-Time Prediction, Queue &amp; ER Bay Monitoring</p>
+      </div>
+      <div class="header-actions">
+        <span id="session-badge" class="role-badge"></span>
+        <button id="manage-tabs-btn" type="button" class="mini-btn primary" style="display:none;" onclick="openTabManager()">Manage Tabs</button>
+        <button type="button" class="mini-btn" onclick="logoutSession()">Logout</button>
+      </div>
+    </header>
 
   <div class="container">
     <div class="kpi-grid" id="kpi-grid">
@@ -363,7 +525,33 @@
       </div>
     </section>
   </div>
+    <div id="custom-tab-panels"></div>
+  </div>
 
+  <div id="tab-manager-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">Manager Tab Controls</h3>
+        <button type="button" class="mini-btn" onclick="closeTabManager()">Close</button>
+      </div>
+
+      <p style="color:#94a3b8; font-size:0.85rem; margin-top:0;">Show or hide system tabs:</p>
+      <div id="builtin-tab-toggles"></div>
+
+      <hr style="border-color:#1f2937; margin:16px 0;" />
+      <h4 style="margin:0 0 10px 0;">Add Custom Tab</h4>
+      <div class="auth-field">
+        <label for="new-tab-title">Tab Title</label>
+        <input id="new-tab-title" type="text" placeholder="e.g., Shift Roster or Doctor Notes" />
+      </div>
+      <div class="auth-field">
+        <label for="new-tab-content">Tab Content / Instructions</label>
+        <input id="new-tab-content" type="text" placeholder="Enter details shown inside this tab" />
+      </div>
+      <button type="button" class="auth-btn" onclick="addCustomTab()">+ Add Tab</button>
+      <div id="custom-tab-list" style="margin-top:12px;"></div>
+    </div>
+  </div>
   <script>
     const tabButtons = document.querySelectorAll(".tab-btn");
     const tabPanels = document.querySelectorAll(".tab-panel");
@@ -565,6 +753,200 @@
 
     refreshAll();
     setInterval(loadHealthAndKpis, 15000);
+    const MASTER_ID = "admin";
+    const MASTER_PASS = "admin123";
+    const SESSION_KEY = "medipulse_session";
+    const TAB_PREFS_KEY = "medipulse_tab_prefs";
+    const CUSTOM_TABS_KEY = "medipulse_custom_tabs";
+
+    function setLoginMode(mode) {
+      document.getElementById("auth-error").textContent = "";
+      const isPatient = mode === "patient";
+      document.getElementById("patient-login-form").style.display = isPatient ? "block" : "none";
+      document.getElementById("manager-login-form").style.display = isPatient ? "none" : "block";
+      document.getElementById("mode-patient-btn").classList.toggle("active", isPatient);
+      document.getElementById("mode-manager-btn").classList.toggle("active", !isPatient);
+    }
+
+    function handlePatientLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById("login-patient-name").value.trim();
+      const patientId = document.getElementById("login-patient-id").value.trim();
+      if (!name || !patientId) {
+        document.getElementById("auth-error").textContent = "Please enter both Patient Name and Patient ID.";
+        return;
+      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ role: "patient", name, patientId }));
+      applySession();
+    }
+
+    function handleManagerLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById("login-master-id").value.trim();
+      const pass = document.getElementById("login-master-pass").value;
+      if (id !== MASTER_ID || pass !== MASTER_PASS) {
+        document.getElementById("auth-error").textContent = "Invalid Master ID or Password.";
+        return;
+      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ role: "manager", name: "ED Manager" }));
+      applySession();
+    }
+
+    function logoutSession() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("app-shell").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+    }
+
+    function getTabButtons() {
+      return Array.from(document.querySelectorAll(".tab-btn, .tabs button")).filter(
+        (btn) => !btn.dataset.customTab
+      );
+    }
+
+    function renderCustomTabs() {
+      const customTabs = JSON.parse(localStorage.getItem(CUSTOM_TABS_KEY) || "[]");
+      const firstBtn = getTabButtons()[0];
+      const tabBar = firstBtn ? firstBtn.parentElement : null;
+      const panelHost = document.getElementById("custom-tab-panels");
+      if (!tabBar || !panelHost) return;
+
+      tabBar.querySelectorAll("[data-custom-tab]").forEach((el) => el.remove());
+      panelHost.innerHTML = "";
+
+      customTabs.forEach((t, idx) => {
+        const panelId = `custom-panel-${idx}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = firstBtn.className.replace("active", "").trim();
+        btn.textContent = t.title;
+        btn.dataset.customTab = "1";
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-panel, .panel").forEach((p) => (p.style.display = "none"));
+          tabBar.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(panelId).style.display = "block";
+        };
+        tabBar.appendChild(btn);
+
+        const panel = document.createElement("section");
+        panel.id = panelId;
+        panel.className = "tab-panel card";
+        panel.style.display = "none";
+        panel.innerHTML = `<h2>${t.title}</h2><p style="color:#cbd5e1;">${t.content}</p>`;
+        panelHost.appendChild(panel);
+      });
+    }
+
+    function applyTabVisibility(role) {
+      const prefs = JSON.parse(localStorage.getItem(TAB_PREFS_KEY) || "{}");
+      const buttons = getTabButtons();
+      buttons.forEach((btn, idx) => {
+        const label = btn.textContent.trim();
+        const allowedForPatient = idx === 0; // Patient sees Triage & Prediction tab
+        const managerEnabled = prefs[label] !== false;
+        const visible = role === "manager" ? managerEnabled : allowedForPatient;
+        btn.style.display = visible ? "" : "none";
+      });
+      renderCustomTabs();
+      const firstVisible = Array.from(document.querySelectorAll(".tab-btn, .tabs button")).find(
+        (b) => b.style.display !== "none"
+      );
+      if (firstVisible) firstVisible.click();
+    }
+
+    function applySession() {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        document.getElementById("login-screen").style.display = "flex";
+        document.getElementById("app-shell").style.display = "none";
+        return;
+      }
+      const session = JSON.parse(raw);
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app-shell").style.display = "block";
+
+      const badge = document.getElementById("session-badge");
+      const manageBtn = document.getElementById("manage-tabs-btn");
+      if (session.role === "manager") {
+        badge.textContent = "Role: Manager (Full Access)";
+        manageBtn.style.display = "inline-block";
+      } else {
+        badge.textContent = `Patient: ${session.name} · ID: ${session.patientId}`;
+        manageBtn.style.display = "none";
+        const codeInput = document.getElementById("patient_code");
+        if (codeInput && !codeInput.value) codeInput.value = session.patientId;
+      }
+      applyTabVisibility(session.role);
+    }
+
+    function openTabManager() {
+      const prefs = JSON.parse(localStorage.getItem(TAB_PREFS_KEY) || "{}");
+      const container = document.getElementById("builtin-tab-toggles");
+      container.innerHTML = getTabButtons()
+        .map((btn) => {
+          const label = btn.textContent.trim();
+          const checked = prefs[label] !== false ? "checked" : "";
+          return `
+            <div class="tab-toggle-row">
+              <span>${label}</span>
+              <input type="checkbox" ${checked} onchange="toggleBuiltinTab('${label.replace(/'/g, "\\'")}', this.checked)" />
+            </div>
+          `;
+        })
+        .join("");
+      renderCustomTabManagerList();
+      document.getElementById("tab-manager-modal").style.display = "flex";
+    }
+
+    function closeTabManager() {
+      document.getElementById("tab-manager-modal").style.display = "none";
+    }
+
+    function toggleBuiltinTab(label, isEnabled) {
+      const prefs = JSON.parse(localStorage.getItem(TAB_PREFS_KEY) || "{}");
+      prefs[label] = isEnabled;
+      localStorage.setItem(TAB_PREFS_KEY, JSON.stringify(prefs));
+      applyTabVisibility("manager");
+    }
+
+    function addCustomTab() {
+      const title = document.getElementById("new-tab-title").value.trim();
+      const content = document.getElementById("new-tab-content").value.trim();
+      if (!title) return;
+      const list = JSON.parse(localStorage.getItem(CUSTOM_TABS_KEY) || "[]");
+      list.push({ title, content: content || "Custom manager section." });
+      localStorage.setItem(CUSTOM_TABS_KEY, JSON.stringify(list));
+      document.getElementById("new-tab-title").value = "";
+      document.getElementById("new-tab-content").value = "";
+      applyTabVisibility("manager");
+      renderCustomTabManagerList();
+    }
+
+    function removeCustomTab(index) {
+      const list = JSON.parse(localStorage.getItem(CUSTOM_TABS_KEY) || "[]");
+      list.splice(index, 1);
+      localStorage.setItem(CUSTOM_TABS_KEY, JSON.stringify(list));
+      applyTabVisibility("manager");
+      renderCustomTabManagerList();
+    }
+
+    function renderCustomTabManagerList() {
+      const list = JSON.parse(localStorage.getItem(CUSTOM_TABS_KEY) || "[]");
+      const el = document.getElementById("custom-tab-list");
+      el.innerHTML = list
+        .map(
+          (t, i) => `
+          <div class="tab-toggle-row">
+            <span>${t.title}</span>
+            <button type="button" class="mini-btn" onclick="removeCustomTab(${i})">Remove</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    applySession();
   </script>
 </body>
 </html>

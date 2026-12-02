@@ -360,6 +360,45 @@
       border-color: #262626 !important;
       color: #ffffff !important;
     }
+    .bench-card {
+      margin-top: 20px;
+      background: #0d0d0d !important;
+      border: 1px solid #2e2e2e !important;
+      border-radius: 12px;
+      padding: 20px;
+      color: #ffffff !important;
+    }
+    .bench-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+    .bench-table th,
+    .bench-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #262626 !important;
+      text-align: left;
+      color: #ffffff !important;
+    }
+    .bench-table th {
+      color: #a3a3a3 !important;
+      font-weight: 600;
+    }
+    .bench-table tr.selected-model {
+      background: #171717 !important;
+      font-weight: 700;
+    }
+    .rationale-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: #141414 !important;
+      border-left: 3px solid #ffffff;
+      border-radius: 6px;
+      color: #e5e5e5 !important;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -571,6 +610,73 @@
       </div>
     </section>
   </div>
+    <div id="model-benchmark-section" class="bench-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h3 style="margin:0;">ML Model Comparison &amp; Selection Rationale</h3>
+          <p style="margin:4px 0 0 0; color:#a3a3a3; font-size:0.88rem;">
+            Evaluated across Cross-Validation R², Train/Test R², MAE, MSE, and RMSE
+          </p>
+        </div>
+        <span style="padding:5px 10px; border:1px solid #ffffff; border-radius:999px; font-size:0.8rem; font-weight:700;">
+          Selected: HistGradientBoosting (Test R² = 0.9031)
+        </span>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Model</th>
+              <th>Best_CV_R2</th>
+              <th>Train_R2</th>
+              <th>Test_R2</th>
+              <th>MAE</th>
+              <th>MSE</th>
+              <th>RMSE</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="selected-model">
+              <td>0</td>
+              <td>HistGradientBoosting (Selected)</td>
+              <td>0.9011</td>
+              <td>0.9190</td>
+              <td>0.9031</td>
+              <td>739.9125</td>
+              <td>1.147690e+06</td>
+              <td>1071.3029</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>Random Forest</td>
+              <td>0.8898</td>
+              <td>0.9640</td>
+              <td>0.8954</td>
+              <td>759.2315</td>
+              <td>1.238611e+06</td>
+              <td>1112.9291</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Ridge Regression</td>
+              <td>0.8535</td>
+              <td>0.8573</td>
+              <td>0.8463</td>
+              <td>969.1342</td>
+              <td>1.819894e+06</td>
+              <td>1349.0344</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rationale-box">
+        <strong>Why HistGradientBoosting was chosen:</strong>
+        It achieves the highest <strong>Best_CV_R2 (0.9011)</strong> and highest unseen <strong>Test_R2 (0.9031)</strong>, along with the lowest error across <strong>MAE (739.9125)</strong>, <strong>MSE (1.147690e+06)</strong>, and <strong>RMSE (1071.3029)</strong>. Unlike Random Forest—which shows a wider gap between <code>Train_R2 (0.9640)</code> and <code>Test_R2 (0.8954)</code>—<code>HistGradientBoosting</code> generalizes better on unseen emergency room triage cases and outperforms the linear <code>Ridge Regression</code> baseline (<code>Test_R2 = 0.8463</code>) on non-linear wait-time patterns.
+      </div>
+    </div>
     <div id="custom-tab-panels"></div>
   </div>
 

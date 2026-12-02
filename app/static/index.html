@@ -6,18 +6,19 @@
   <title>MediPulse — ED Queue & Wait-Time Predictor</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --accent: #38bdf8;
-      --accent-2: #0284c7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #000000;
+      --surface: #0d0d0d;
+      --surface-2: #171717;
+      --border: #2e2e2e;
+      --text: #ffffff;
+      --muted: #a3a3a3;
+      --accent: #ffffff;
+      --accent-hover: #e5e5e5;
+      --ok: #ffffff;
+      --warn: #d4d4d4;
+      --danger: #a3a3a3;
     }
+  
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -313,6 +314,51 @@
       align-items: center;
       padding: 8px 0;
       border-bottom: 1px solid #1f2937;
+    }
+    body, html {
+      background: #000000 !important;
+      color: #ffffff !important;
+    }
+    header, .card, .kpi-card, .auth-card, .modal-card, .bay-card {
+      background: #0d0d0d !important;
+      border-color: #2e2e2e !important;
+      color: #ffffff !important;
+    }
+    input, select, textarea {
+      background: #141414 !important;
+      border-color: #3a3a3a !important;
+      color: #ffffff !important;
+    }
+    input::placeholder {
+      color: #8a8a8a !important;
+    }
+    .tab-btn, .tabs button, .auth-switch button, .mini-btn, .role-badge {
+      background: #141414 !important;
+      border-color: #3a3a3a !important;
+      color: #e5e5e5 !important;
+    }
+    .tab-btn.active,
+    .tabs button.active,
+    .auth-switch button.active,
+    .auth-btn,
+    .mini-btn.primary,
+    button[type="submit"] {
+      background: #ffffff !important;
+      border-color: #ffffff !important;
+      color: #000000 !important;
+      font-weight: 700 !important;
+    }
+    .tab-btn.active:hover,
+    .tabs button.active:hover,
+    .auth-btn:hover,
+    .mini-btn.primary:hover,
+    button[type="submit"]:hover {
+      background: #e5e5e5 !important;
+      color: #000000 !important;
+    }
+    table th, table td {
+      border-color: #262626 !important;
+      color: #ffffff !important;
     }
   </style>
 </head>
